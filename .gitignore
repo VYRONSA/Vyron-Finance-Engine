@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.pyc
+
+# Local virtual environment
+venv/
+
+# Runtime-generated files, wherever they appear (including inside the
+# packaged dist/ release)
+*.db
+*.log
+**/data/*.xlsx
+**/data/*.pdf
+**/data/*.json
+
+# Runtime logs/backups directories: ignore generated contents but keep the
+# folders themselves (as tracked, otherwise-empty directories via
+# .gitkeep) so the packaged release ships with the required logs/ and
+# backups/ folders. (Deliberately more precise than a bare "backups/"
+# pattern, which would also match — and block — dist/data/backups/.)
+data/logs/*
+!data/logs/.gitkeep
+data/backups/*
+!data/backups/.gitkeep
+dist/data/logs/*
+!dist/data/logs/.gitkeep
+dist/data/backups/*
+!dist/data/backups/.gitkeep
+
+# PyInstaller intermediate build output (the final packaged release under
+# dist/ is intentionally NOT ignored)
+dist/temp/
+build/
+
+# Environment / secrets
+.env
