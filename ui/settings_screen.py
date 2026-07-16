@@ -150,15 +150,17 @@ class SettingsScreen(ctk.CTkFrame):
             import_rows = connection.execute(
                 "SELECT * FROM import_history ORDER BY id DESC LIMIT 50"
             ).fetchall()
-        columns = ("type", "filename", "date", "imported", "skipped", "status")
+        columns = ("type", "filename", "date", "imported", "skipped", "duplicates", "status")
         tree = ttk.Treeview(self.content_container, columns=columns, show="headings", height=6)
-        for col, text, width in [("type", "Type", 130), ("filename", "Filename", 220), ("date", "Date", 140),
-                                  ("imported", "Imported", 80), ("skipped", "Skipped", 80), ("status", "Status", 140)]:
+        for col, text, width in [("type", "Type", 130), ("filename", "Filename", 200), ("date", "Date", 130),
+                                  ("imported", "Imported", 70), ("skipped", "Skipped", 70),
+                                  ("duplicates", "Duplicates", 80), ("status", "Status", 140)]:
             tree.heading(col, text=text)
             tree.column(col, width=width, anchor="w")
         for row in import_rows:
             tree.insert("", "end", values=(row["import_type"], row["filename"], row["import_date"],
-                                            row["records_imported"], row["records_skipped"], row["status"]))
+                                            row["records_imported"], row["records_skipped"],
+                                            row["duplicate_count"], row["status"]))
         tree.pack(fill="x", pady=(4, 16))
 
         # -- journal status

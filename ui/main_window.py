@@ -12,6 +12,13 @@ from ui.reports_screen import ReportsScreen
 from ui.settings_screen import SettingsScreen
 from ui.wizard_screen import WizardScreen
 
+# Explicit text colors for the nav buttons: with fg_color="transparent",
+# CTkButton's default text color is tuned for its normal (colored) fill
+# and reads poorly against the nav panel's own background, especially for
+# inactive items. (light-mode, dark-mode) pairs, matching CTk's convention.
+NAV_INACTIVE_TEXT_COLOR = ("gray20", "gray85")
+NAV_ACTIVE_TEXT_COLOR = ("gray95", "white")
+
 SCREENS = {
     "Dashboard": DashboardScreen,
     "Recovery Wizard": WizardScreen,
@@ -61,6 +68,7 @@ class MainWindow(ctk.CTk):
                 text=name,
                 anchor="w",
                 fg_color="transparent",
+                text_color=NAV_INACTIVE_TEXT_COLOR,
                 command=lambda n=name: self.show_screen(n),
             )
             button.pack(fill="x", padx=12, pady=4)
@@ -93,6 +101,10 @@ class MainWindow(ctk.CTk):
             screen.grid_remove() if screen_name != name else screen.grid()
 
         for nav_name, button in self._nav_buttons.items():
-            button.configure(fg_color="gray30" if nav_name == name else "transparent")
+            is_active = nav_name == name
+            button.configure(
+                fg_color="gray30" if is_active else "transparent",
+                text_color=NAV_ACTIVE_TEXT_COLOR if is_active else NAV_INACTIVE_TEXT_COLOR,
+            )
 
         self._active_screen_name = name

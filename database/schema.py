@@ -75,6 +75,8 @@ SCHEMA_STATEMENTS = [
         amount REAL,
         transaction_type TEXT,
         balance REAL,
+        reference TEXT,
+        bank_account TEXT,
         status TEXT DEFAULT 'unmatched',
         classification TEXT,
         is_reconciled INTEGER DEFAULT 0,
@@ -175,6 +177,7 @@ SCHEMA_STATEMENTS = [
         import_date TEXT,
         records_imported INTEGER DEFAULT 0,
         records_skipped INTEGER DEFAULT 0,
+        duplicate_count INTEGER DEFAULT 0,
         status TEXT,
         duration_seconds REAL
     );
@@ -187,6 +190,8 @@ SCHEMA_STATEMENTS = [
 INDEX_STATEMENTS = [
     "CREATE INDEX IF NOT EXISTS idx_bank_transactions_status ON bank_transactions(status);",
     "CREATE INDEX IF NOT EXISTS idx_bank_transactions_classification ON bank_transactions(classification);",
+    "CREATE INDEX IF NOT EXISTS idx_bank_transactions_dedupe_key "
+    "ON bank_transactions(transaction_date, amount, bank_account, reference);",
     "CREATE INDEX IF NOT EXISTS idx_customer_invoices_customer_id ON customer_invoices(customer_id);",
     "CREATE INDEX IF NOT EXISTS idx_customer_invoices_status ON customer_invoices(status);",
     "CREATE INDEX IF NOT EXISTS idx_customer_credit_notes_customer_id ON customer_credit_notes(customer_id);",
@@ -219,6 +224,11 @@ COLUMN_MIGRATIONS = {
         ("classification", "TEXT"),
         ("is_reconciled", "INTEGER DEFAULT 0"),
         ("reconciled_date", "TEXT"),
+        ("reference", "TEXT"),
+        ("bank_account", "TEXT"),
+    ],
+    "import_history": [
+        ("duplicate_count", "INTEGER DEFAULT 0"),
     ],
     "journals": [
         ("journal_number", "TEXT"),

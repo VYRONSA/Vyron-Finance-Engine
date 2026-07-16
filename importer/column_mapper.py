@@ -62,6 +62,10 @@ COLUMN_ALIASES: Dict[str, List[str]] = {
     "balance": [
         "balance", "running balance", "account balance",
     ],
+    "bank_account": [
+        "bank account", "account", "account number", "account no",
+        "account name", "bank account number",
+    ],
 }
 
 

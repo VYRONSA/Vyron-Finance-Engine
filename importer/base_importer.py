@@ -13,7 +13,7 @@ import time
 import warnings
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -45,6 +45,22 @@ def parse_amount(value) -> Optional[float]:
         return None
 
 
+_EXCEL_EPOCH = datetime(1899, 12, 30)  # corrects for Excel's historical 1900 leap-year bug
+
+# Tried in this order for text dates. yyyy-MM-dd is unambiguous and checked
+# first. dd/MM/yyyy is the South African default, so it's tried before
+# MM/dd/yyyy — an ambiguous value like "03/04/2026" (both components <= 12)
+# is therefore read as 3 April, per the SA convention. MM/dd/yyyy is only
+# reached when the dd/MM reading is impossible (e.g. "12/25/2026", where
+# "25" can't be a month), which correctly recovers genuinely US-formatted
+# dates without guessing on the ambiguous ones.
+_DATE_FORMATS = [
+    "%Y-%m-%d", "%Y/%m/%d",
+    "%d/%m/%Y", "%d-%m-%Y", "%d.%m.%Y",
+    "%m/%d/%Y", "%m-%d-%Y", "%m.%d.%Y",
+]
+
+
 def parse_date(value) -> Optional[str]:
     if value is None:
         return None
@@ -52,9 +68,28 @@ def parse_date(value) -> Optional[str]:
         return None
     if isinstance(value, datetime):
         return value.date().isoformat()
+
+    # Excel serial date: the cell isn't formatted as a date (so openpyxl
+    # hands back a plain number instead of a datetime). Restrict to a
+    # plausible date-serial range (~1954-2064) so an ordinary small number
+    # in a mismapped column doesn't get silently turned into a bogus date.
+    if isinstance(value, (int, float)) and 20000 <= value <= 60000:
+        try:
+            return (_EXCEL_EPOCH + timedelta(days=float(value))).date().isoformat()
+        except (OverflowError, ValueError):
+            pass
+
     text = str(value).strip()
     if not text:
         return None
+
+    for fmt in _DATE_FORMATS:
+        try:
+            return datetime.strptime(text, fmt).date().isoformat()
+        except ValueError:
+            continue
+
+    # Last resort for formats not covered above (e.g. "15 Jan 2026").
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", UserWarning)
@@ -243,8 +278,8 @@ class BaseImporter(ABC):
             connection.execute(
                 """INSERT INTO import_history
                    (import_type, filename, worksheet, import_date, records_imported,
-                    records_skipped, status, duration_seconds)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                    records_skipped, duplicate_count, status, duration_seconds)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
                     result.import_type,
                     result.filename,
@@ -252,6 +287,7 @@ class BaseImporter(ABC):
                     datetime.now().isoformat(timespec="seconds"),
                     result.records_imported,
                     result.records_skipped,
+                    result.duplicate_records,
                     result.status,
                     result.duration_seconds,
                 ),
